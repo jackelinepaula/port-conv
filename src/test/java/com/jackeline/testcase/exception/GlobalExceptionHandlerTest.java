@@ -1,5 +1,11 @@
 package com.jackeline.testcase.exception;
 
+import org.springframework.http.MediaType;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.mockito.Mockito.verifyNoInteractions;
+
 import com.jackeline.testcase.controller.PortabilityController;
 import com.jackeline.testcase.service.PortabilityService;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,8 +17,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -70,5 +75,23 @@ class GlobalExceptionHandlerTest {
                         "/api/beneficiarios/operacoes-portabilidade/PROTO123"
                 ))
                 .andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
+    void shouldReturn400WhenAuthorizationRequestIsInvalid() throws Exception {
+
+        mockMvc.perform(post("/api/beneficiarios/autorizacoes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                                "beneficiarioId": ""
+                            }
+                            """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensagem").value("Dados inválidos."))
+                .andExpect(jsonPath("$.erros[0]")
+                        .value("O identificador do beneficiário é obrigatório"));
+
+        verifyNoInteractions(portabilityService);
     }
 }

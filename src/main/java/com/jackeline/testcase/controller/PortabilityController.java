@@ -44,10 +44,15 @@ public class PortabilityController {
 
     @PostMapping("/operacoes-portabilidade")
     public ResponseEntity<PortabilityResponse> requestPortability(
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
             @Valid @RequestBody PortabilityRequest request
     ) {
+        if (idempotencyKey.isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+
         PortabilityResponse response =
-                portabilityService.requestPortability(request);
+                portabilityService.requestPortability(idempotencyKey, request);
 
         return ResponseEntity.accepted().body(response);
     }

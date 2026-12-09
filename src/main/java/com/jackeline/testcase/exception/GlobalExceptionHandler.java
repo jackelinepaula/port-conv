@@ -7,6 +7,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
+import java.util.List;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -38,5 +40,28 @@ public class GlobalExceptionHandler {
                 .body(new ErrorResponse("Não foi possível conectar à Central."));
     }
 
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ValidationErrorResponse> handleValidationError(
+            MethodArgumentNotValidException exception
+    ) {
+        List<String> errors = exception.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .map(error -> error.getDefaultMessage())
+                .toList();
+
+        return ResponseEntity
+                .badRequest()
+                .body(new ValidationErrorResponse(
+                        "Dados inválidos.",
+                        errors
+                ));
+    }
+
     public record ErrorResponse(String mensagem) {}
+
+    public record ValidationErrorResponse(
+            String mensagem,
+            List<String> erros
+    ) {}
 }
